@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-cart-replica
+  namespace: online-boutique
+  labels:
+    app: redis-cart-replica
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-cart-replica
+  template:
+    metadata:
+      labels:
+        app: redis-cart-replica
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k8s-worker-1
+      containers:
+      - name: redis
+        image: redis:alpine
+        args:
+          - "--replicaof"
+          - "redis-cart.online-boutique.svc.cluster.local"
+          - "6379"
+          - "--replica-read-only"
+          - "yes"
+        ports:
+        - containerPort: 6379
+        resources:
+          limits:
+            cpu: 125m
+            memory: 256Mi
+          requests:
+            cpu: 70m
+            memory: 200Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-cart-replica
+  namespace: online-boutique
+spec:
+  selector:
+    app: redis-cart-replica
+  ports:
+  - port: 6379
+    targetPort: 6379
